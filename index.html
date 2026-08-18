@@ -106,6 +106,10 @@
   .amount-row input{flex:1;}
   .amount-row button{flex:0 0 auto; white-space:nowrap;}
   .amount-hint{font-size:11px; color:var(--sub); margin-top:4px;}
+  .calc-keys{display:flex; gap:6px; margin-top:8px;}
+  .calc-keys button{flex:1; background:#eef0f4; color:var(--text); font-weight:800; padding:11px 0; font-size:16px; border-radius:8px; min-height:44px;}
+  .calc-keys button:active{background:#dfe2e8;}
+  .calc-keys button.clear{background:#fdecec; color:var(--danger);}
 
   /* P/L box */
   .pl-box{background:#f8f9fb; border:1px solid var(--border); border-radius:10px; padding:4px 14px; margin-bottom:14px;}
@@ -194,7 +198,14 @@
           <input type="text" id="f-amount" inputmode="decimal" placeholder="例：298+150-50" required>
           <button type="button" class="btn-outline" id="calcBtn">＝計算</button>
         </div>
-        <div class="amount-hint">レシートを見ながら「298+150」のように式のまま入力→計算、または登録時に自動で計算されます。</div>
+        <div class="calc-keys">
+          <button type="button" class="calc-key" data-op="+">＋</button>
+          <button type="button" class="calc-key" data-op="-">－</button>
+          <button type="button" class="calc-key" data-op="*">×</button>
+          <button type="button" class="calc-key" data-op="/">÷</button>
+          <button type="button" class="clear" id="clearAmountBtn">C</button>
+        </div>
+        <div class="amount-hint">機種によって数字キーボードに＋－が無いため、上のボタンで演算子を入力できます。レシートを見ながら「298＋150」のように入力→計算、または登録時に自動で計算されます。</div>
 
         <button type="submit" class="btn-primary" id="submitBtn">登録する</button>
         <button type="button" class="btn-secondary" id="cancelEditBtn" style="display:none;">編集をキャンセル</button>
@@ -508,6 +519,28 @@ document.getElementById('calcBtn').addEventListener('click', ()=>{
   if(r===null){ return; }
   if(Number.isNaN(r)){ showToast('式が正しくありません'); return; }
   fAmount.value = r;
+});
+
+/* 端末の数字キーボードに＋－×÷が無くても入力できるよう、画面上のボタンでカーソル位置に演算子を挿入する */
+function insertAtCursor(input, text){
+  const start = (input.selectionStart!=null) ? input.selectionStart : input.value.length;
+  const end = (input.selectionEnd!=null) ? input.selectionEnd : input.value.length;
+  const val = input.value;
+  input.value = val.slice(0,start) + text + val.slice(end);
+  const pos = start + text.length;
+  input.focus();
+  try{ input.setSelectionRange(pos,pos); }catch(e){}
+}
+
+document.querySelectorAll('.calc-key[data-op]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    insertAtCursor(fAmount, btn.dataset.op);
+  });
+});
+
+document.getElementById('clearAmountBtn').addEventListener('click', ()=>{
+  fAmount.value = '';
+  fAmount.focus();
 });
 
 document.getElementById('entryForm').addEventListener('submit', e=>{
