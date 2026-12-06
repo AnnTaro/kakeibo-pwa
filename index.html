@@ -165,7 +165,23 @@
     #printArea td.amt{text-align:right;}
     #printArea tfoot td{font-weight:700; background:#f2f2f2;}
   }
-</style>
+
+  .clean-summary{font-variant-numeric:tabular-nums;font-size:13px;}
+  .clean-summary th,.clean-summary td{padding:11px 4px;vertical-align:middle;}
+  .clean-summary .num{text-align:right;white-space:nowrap;}
+  .clean-summary .muted{color:var(--sub);font-size:12px;}
+  .clean-summary thead,.clean-summary tfoot{background:#f4f6fa;}
+  .clean-summary tfoot{font-weight:700;}
+  .summary-scroll{overflow-x:auto;}
+  .summary-extra{margin-top:16px;border-top:1px solid var(--border);padding-top:12px;}
+  .summary-extra>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--blue);}
+  @media(min-width:760px){body:has(#tab-summary.active) main{max-width:850px;}}
+  .pl-box{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;padding:12px 5px;text-align:center;}
+  .pl-row{display:flex;flex-direction:column;gap:6px;padding:3px 0;font-size:11px;min-width:0;}
+  .pl-row + .pl-row{border:0;} .pl-row .pl-val{font-size:clamp(12px,3.5vw,19px);font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.35px;} .pl-row .pl-val.exp{color:var(--text);} .pl-op{color:var(--sub);font-weight:bold;}
+  .clean-summary td:first-child{overflow-wrap:anywhere;} .clean-summary .over{color:var(--danger);font-weight:700;} .clean-summary .less{color:var(--income);} .clean-summary .num{font-size:12px;} #tab-analysis .clean-summary th,#tab-analysis .clean-summary td{padding:9px 3px;} #tab-analysis .clean-summary .num{font-size:11px;} .analysis-note{font-size:12px;color:var(--sub);line-height:1.6;margin:10px 0;}
+  @media(min-width:760px){body:has(#tab-analysis.active) main{max-width:850px;} .clean-summary .num{font-size:14px;}}
+  </style>
 </head>
 <body>
 <header>家計簿</header>
@@ -240,24 +256,26 @@
 
   <!-- 集計タブ -->
   <section id="tab-summary">
-    <div class="card">
+    <div class="seg-toggle" id="summaryView" style="margin-bottom:14px"><button class="seg-btn seg-default active" data-view="month">月別</button><button class="seg-btn seg-default" data-view="year">年別</button></div>
+    <div class="card" id="monthPanel">
       <h2>月別集計</h2>
       <label for="s-month">対象月</label>
       <input type="month" id="s-month">
 
       <div class="pl-box" style="margin-top:14px;">
-        <div class="pl-row"><span>収入合計</span><span class="pl-val inc" id="s-income">¥0</span></div>
-        <div class="pl-row"><span>支出合計</span><span class="pl-val exp" id="s-expense">¥0</span></div>
+        <div class="pl-row"><span>収入合計</span><span class="pl-val inc" id="s-income">¥0</span></div><span class="pl-op">−</span>
+        <div class="pl-row"><span>支出合計</span><span class="pl-val exp" id="s-expense">¥0</span></div><span class="pl-op">＝</span>
         <div class="pl-row pl-net"><span>差引残高</span><span class="pl-val" id="s-net">¥0</span></div>
       </div>
 
-      <div id="summaryBudget"></div>
+      
       <h2 style="margin-top:18px;">支出の内訳</h2>
       <div class="seg-toggle small" id="s-breakdown-toggle">
-        <button type="button" class="seg-btn seg-default active" data-mode="group">グループ別</button>
-        <button type="button" class="seg-btn seg-default" data-mode="summary">摘要別</button>
+        <button type="button" class="seg-btn seg-default" data-mode="group">グループ別</button>
+        <button type="button" class="seg-btn seg-default active" data-mode="summary">摘要別</button>
       </div>
       <div id="summaryWrap"><div class="empty">データがありません</div></div>
+      <details class="summary-extra"><summary>合算・年間予算などの詳細</summary><div id="summaryBudget"></div></details>
 
       <div class="btn-row">
         <button class="btn-outline" id="exportSumCsv">この月をCSV出力</button>
@@ -265,36 +283,47 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="yearPanel" hidden>
       <h2>年別集計</h2>
       <label for="s-year">対象年</label>
       <select id="s-year"></select>
 
       <div class="pl-box" style="margin-top:14px;">
-        <div class="pl-row"><span>収入合計</span><span class="pl-val inc" id="sy-income">¥0</span></div>
-        <div class="pl-row"><span>支出合計</span><span class="pl-val exp" id="sy-expense">¥0</span></div>
+        <div class="pl-row"><span>収入合計</span><span class="pl-val inc" id="sy-income">¥0</span></div><span class="pl-op">−</span>
+        <div class="pl-row"><span>支出合計</span><span class="pl-val exp" id="sy-expense">¥0</span></div><span class="pl-op">＝</span>
         <div class="pl-row pl-net"><span>差引残高</span><span class="pl-val" id="sy-net">¥0</span></div>
       </div>
 
-      <div id="yearBudget"></div>
+      
       <h2 style="margin-top:18px;">支出の内訳</h2>
       <div class="seg-toggle small" id="sy-breakdown-toggle">
-        <button type="button" class="seg-btn seg-default active" data-mode="group">グループ別</button>
-        <button type="button" class="seg-btn seg-default" data-mode="summary">摘要別</button>
+        <button type="button" class="seg-btn seg-default" data-mode="group">グループ別</button>
+        <button type="button" class="seg-btn seg-default active" data-mode="summary">摘要別</button>
       </div>
       <div id="yearSummaryWrap"><div class="empty">データがありません</div></div>
+      <details class="summary-extra"><summary>合算・年間予算などの詳細</summary><div id="yearBudget"></div></details>
 
       <div class="btn-row">
         <button class="btn-outline" id="exportYearCsv">この年をCSV出力</button>
         <button class="btn-outline" id="exportYearPdf">この年をPDF出力</button>
       </div>
 
-      <h2 style="margin-top:22px;">年別比較</h2>
-      <div class="sub">年ごとの収入・支出・差引の推移です</div>
-      <div id="yearCompareWrap" class="year-compare"><div class="empty">データがありません</div></div>
+
     </div>
   </section>
 
+  <section id="tab-analysis">
+    <div class="card">
+      <h2>支出分析</h2>
+      <div class="seg-toggle small" id="analysisPeriod" style="margin-top:12px"><button class="seg-btn seg-default active" data-period="month">前年同月比</button><button class="seg-btn seg-default" data-period="year">前年同期比</button></div>
+      <label for="analysisMonth">対象月（年間比較は1月から対象月まで）</label><input type="month" id="analysisMonth">
+      <div class="analysis-note" id="analysisDates"></div>
+      <div class="seg-toggle small" id="analysisKey"><button class="seg-btn seg-default active" data-key="summary">摘要別</button><button class="seg-btn seg-default" data-key="group">グループ別</button></div>
+      <div id="analysisWrap"></div>
+      <div class="analysis-note">増減額＝今年−前年。増加は赤、減少は緑。前年の記録がない期間は「―」で表示します。</div>
+    </div>
+    <details class="card"><summary>年別の収支推移</summary><div class="summary-scroll" id="yearCompareWrap"></div><div class="analysis-note">各年の登録済み記録の合計（年途中の年を含む）</div></details>
+  </section>
   <!-- 設定タブ -->
   <section id="tab-settings">
     <div class="card">
@@ -360,6 +389,7 @@
   <button data-tab="tab-input" class="active"><span class="ic">✏️</span>入力</button>
   <button data-tab="tab-list"><span class="ic">📋</span>一覧</button>
   <button data-tab="tab-summary"><span class="ic">📊</span>集計</button>
+  <button data-tab="tab-analysis"><span class="ic">📈</span>分析</button>
   <button data-tab="tab-settings"><span class="ic">⚙️</span>設定</button>
 </nav>
 
@@ -373,7 +403,7 @@ const BUDGET_KEY = 'kakeibo_budgets_v1'; /* 予算は既存データとは別キ
 /* 検証済みカテゴリカルパレット（識別用・固定順） */
 const CAT_COLORS = ['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300'];
 const OTHER_COLOR = '#898781';
-const MAX_BREAKDOWN_SLOTS = 6;
+
 
 const defaultMapping = [
   {type:'expense', summary:"家賃・住宅ローン", group:"固定費"},
@@ -408,8 +438,8 @@ let recurring = JSON.parse(localStorage.getItem(RECURRING_KEY) || '[]');
 let budgets = parseBudgets(JSON.parse(localStorage.getItem(BUDGET_KEY) || 'null')) || [];
 let editingId = null;
 let currentInputType = 'expense';
-let summaryBreakdownMode = 'group';
-let yearBreakdownMode = 'group';
+let summaryBreakdownMode = 'summary';
+let yearBreakdownMode = 'summary';
 
 function saveRecords(){ localStorage.setItem(REC_KEY, JSON.stringify(records)); try{ refreshBudgetUi(); }catch(e){} }
 function saveBudgets(){ localStorage.setItem(BUDGET_KEY, JSON.stringify({v:1, items:budgets})); }
@@ -454,6 +484,7 @@ document.querySelectorAll('nav.tabs button').forEach(btn=>{
     document.getElementById(btn.dataset.tab).classList.add('active');
     if(btn.dataset.tab==='tab-list') renderList();
     if(btn.dataset.tab==='tab-summary'){ renderSummary(); renderYearSummary(); }
+    if(btn.dataset.tab==='tab-analysis'){ renderAnalysis(); renderYearCompare(); }
     if(btn.dataset.tab==='tab-settings'){ renderMapping(); renderRecurring(); renderTrash(); renderBudgetSettings(); }
   });
 });
@@ -713,40 +744,43 @@ deleteRecordBtn.addEventListener('click', ()=>{
 
 /* ---------- 内訳（部分／全体の比較。円グラフの代わりに、比率が一目でわかる横棒＋ランキングで表示） ---------- */
 function buildBreakdownData(recs, key){
-  const totals = {};
-  recs.forEach(r=>{
-    const k = (r[key] || '(未設定)');
-    totals[k] = (totals[k]||0) + r.amount;
-  });
-  let arr = Object.entries(totals).map(([label,amount])=>({label,amount})).sort((a,b)=>b.amount-a.amount);
-  if(arr.length > MAX_BREAKDOWN_SLOTS){
-    const head = arr.slice(0, MAX_BREAKDOWN_SLOTS-1);
-    const tailSum = arr.slice(MAX_BREAKDOWN_SLOTS-1).reduce((s,x)=>s+x.amount,0);
-    arr = head.concat([{label:'その他', amount:tailSum, isOther:true}]);
-  }
-  return arr;
+  const totals = new Map();
+  recs.forEach(r=>{ const k=r[key]||'(未設定)'; totals.set(k,(totals.get(k)||0)+Number(r.amount)); });
+  return [...totals].map(([label,amount])=>({label,amount})).sort((a,b)=>b.amount-a.amount);
 }
-
+function elapsedMonths(year){const now=todayStr();return year<now.slice(0,4)?12:year===now.slice(0,4)?Number(now.slice(5,7)):0;}
+function directBudget(key,label,ym){
+  const type=key==='group'?'group':'summary';
+  return budgets.find(b=>{const v=activeVer(b,ym);return v&&v.period==='month'&&v.type===type&&v.targets.length===1&&v.targets[0]===label;});
+}
 function renderBreakdownChart(container, recs, key){
-  const data = buildBreakdownData(recs, key);
-  const total = data.reduce((s,d)=>s+d.amount,0);
-  if(total<=0 || data.length===0){ container.innerHTML = '<div class="empty">データがありません</div>'; return; }
-  let html = '';
-  data.forEach((d,i)=>{
-    const color = d.isOther ? OTHER_COLOR : CAT_COLORS[i % CAT_COLORS.length];
-    const pct = total>0 ? (d.amount/total*100) : 0;
-    html += `<div class="bd-row">
-      <div class="bd-top">
-        <span class="bd-name"><span class="bd-dot" style="background:${color}"></span><span class="bd-text">${escapeHtml(d.label)}</span></span>
-        <span class="bd-amt">${yen(d.amount)}<span class="bd-pct">(${pct.toFixed(1)}%)</span></span>
-      </div>
-      <div class="bd-bar-track"><div class="bd-bar-fill" style="width:${pct.toFixed(1)}%;background:${color}"></div></div>
-    </div>`;
-  });
-  container.innerHTML = html;
+  const data=buildBreakdownData(recs,key), total=data.reduce((s,d)=>s+d.amount,0);
+  const annual=container.id==='yearSummaryWrap', year=sYear.value;
+  const months=annual?elapsedMonths(year):1;
+  const ym=annual?year+'-'+String(months||1).padStart(2,'0'):sMonth.value;
+  // マスタ登録済み科目と期間内の実績を全表示。実績ゼロの科目は末尾。
+  const labels=new Set(data.map(d=>d.label));
+  mapping.filter(m=>m.type==='expense').forEach(m=>{if(m[key]&&!labels.has(m[key])){data.push({label:m[key],amount:0});labels.add(m[key]);}});
+  data.sort((a,b)=>b.amount-a.amount||a.label.localeCompare(b.label,'ja'));
+  const rows=data.map(d=>{
+    const budget=directBudget(key,d.label,ym);
+    const v=budget?activeVer(budget,ym):null;
+    // 複数摘要や年間予算は別枠の予算詳細で表示。単独月間予算だけ対応行に表示。
+    const amount=v?v.amount:null;
+    const avg=months?Math.round(d.amount/months):null;
+    const rest=amount===null?null:amount-d.amount;
+    const fmt=x=>x===null?'―':Number(x).toLocaleString('ja-JP');
+    return `<tr><td>${escapeHtml(d.label)}</td><td class="num">${fmt(d.amount)}</td>${annual?`<td class="num ${amount!==null&&avg!==null&&avg>amount?'over':''}">${fmt(avg)}</td><td class="num muted">${fmt(amount)}</td>`:`<td class="num muted">${fmt(amount)}</td><td class="num ${rest!==null&&rest<0?'over':''}">${fmt(rest)}</td>`}</tr>`;
+  }).join('');
+  container.innerHTML=`<div class="sub">支出額の多い順・単位：円</div><div class="summary-scroll"><table class="clean-summary"><thead><tr><th>${key==='group'?'グループ':'摘要'}</th><th class="num">${annual?'年間累計':'実績'}</th><th class="num">${annual?'月平均':'予算'}</th><th class="num">${annual?'月間予算':'残額'}</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>合計</td><td class="num">${total.toLocaleString()}</td><td class="num">${annual&&months?Math.round(total/months).toLocaleString():'―'}</td><td class="num">―</td></tr></tfoot></table></div>${annual?`<div class="sub" style="margin-top:8px">月平均：経過${months}か月で計算（支出なしの月も含む）。月間予算は対象年の最終経過月時点。</div>`:''}<div class="sub" style="margin-top:8px">―：単独の月間予算なし。合算・年間予算は下の予算詳細で確認できます。</div>`;
 }
 
 /* ---------- 月別集計 ---------- */
+document.querySelectorAll('#summaryView button').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('#summaryView button').forEach(b=>b.classList.toggle('active',b===btn));
+  document.getElementById('monthPanel').hidden=btn.dataset.view!=='month';
+  document.getElementById('yearPanel').hidden=btn.dataset.view!=='year';
+}));
 const sMonth = document.getElementById('s-month');
 sMonth.value = todayStr().slice(0,7);
 sMonth.addEventListener('change', renderSummary);
@@ -800,14 +834,14 @@ document.getElementById('sy-breakdown-toggle').querySelectorAll('.seg-btn').forE
 
 function populateYearSelect(){
   let years = [...new Set(records.map(r=>r.date.slice(0,4)))].sort().reverse();
-  if(years.length===0) years = [String(new Date().getFullYear())];
+  years=[...new Set([...years,todayStr().slice(0,4)])].sort().reverse();
   const cur = sYear.value;
   sYear.innerHTML = years.map(y=>`<option value="${y}">${y}年</option>`).join('');
   sYear.value = years.includes(cur) ? cur : years[0];
 }
 
 function currentYearRecords(){
-  return records.filter(r=>r.date.startsWith(sYear.value));
+  const n=elapsedMonths(sYear.value); return records.filter(r=>r.date.startsWith(sYear.value)&&Number(r.date.slice(5,7))<=n);
 }
 
 function renderYearSummary(){
@@ -817,7 +851,7 @@ function renderYearSummary(){
   const wrap = document.getElementById('yearSummaryWrap');
   const expenseRecs = list.filter(r=>r.type==='expense');
   renderBreakdownChart(wrap, expenseRecs, yearBreakdownMode==='group' ? 'group' : 'summary');
-  renderBudgetSummary(document.getElementById('yearBudget'), sYear.value+'-12', true, list);
+  renderBudgetSummary(document.getElementById('yearBudget'), sYear.value+'-'+String(elapsedMonths(sYear.value)||1).padStart(2,'0'), false, list);
   renderYearCompare();
 }
 
@@ -845,6 +879,34 @@ function renderYearCompare(){
   html += '</tbody></table>';
   wrap.innerHTML = html;
 }
+
+/* ---------- 前年比較 ---------- */
+function renderAnalysis(){
+  const ym=document.getElementById('analysisMonth').value;
+  if(!ym)return;
+  const period=document.querySelector('#analysisPeriod .active').dataset.period;
+  const key=document.querySelector('#analysisKey .active').dataset.key;
+  const y=Number(ym.slice(0,4)), m=ym.slice(5), prior=(y-1)+'-'+m, now=todayStr();
+  const cutoff=ym===now.slice(0,7)?Number(now.slice(8)):daysInMonth(ym);
+  const end=ym+'-'+String(cutoff).padStart(2,'0');
+  const prevEnd=prior+'-'+String(ym===now.slice(0,7)?Math.min(cutoff,daysInMonth(prior)):daysInMonth(prior)).padStart(2,'0');
+  const start=period==='year'?y+'-01-01':ym+'-01', prevStart=period==='year'?(y-1)+'-01-01':prior+'-01';
+  const current=records.filter(r=>r.date>=start&&r.date<=end), previous=records.filter(r=>r.date>=prevStart&&r.date<=prevEnd);
+  const hasPrev=previous.length>0;
+  document.getElementById('analysisDates').textContent=`今年：${start} ～ ${end} ／ 前年：${prevStart} ～ ${prevEnd}`;
+  const a=new Map(buildBreakdownData(current.filter(r=>r.type==='expense'),key).map(d=>[d.label,d.amount]));
+  const b=new Map(buildBreakdownData(previous.filter(r=>r.type==='expense'),key).map(d=>[d.label,d.amount]));
+  const labels=[...new Set([...a.keys(),...b.keys(),...mapping.filter(m=>m.type==='expense').map(m=>m[key]).filter(Boolean)])].sort((x,z)=>(a.get(z)||0)-(a.get(x)||0)||(b.get(z)||0)-(b.get(x)||0)||x.localeCompare(z,'ja'));
+  const fmt=n=>n.toLocaleString('ja-JP');
+  function cells(x,z){const diff=x-z;return `<td class="num">${fmt(x)}</td><td class="num">${hasPrev?fmt(z):'―'}</td><td class="num ${hasPrev?(diff>0?'over':diff<0?'less':''):''}">${hasPrev?(diff>0?'+':'')+fmt(diff):'―'}</td><td class="num muted">${hasPrev&&z>0?(diff>0?'+':'')+(diff/z*100).toFixed(1)+'%':'―'}</td>`;}
+  const rows=labels.map(k=>`<tr><td>${escapeHtml(k)}</td>${cells(a.get(k)||0,b.get(k)||0)}</tr>`).join('');
+  const total=x=>[...x.values()].reduce((t,v)=>t+v,0);
+  document.getElementById('analysisWrap').innerHTML=`<div class="sub">単位：円 ／ 支出額の多い順</div><div class="summary-scroll"><table class="clean-summary"><thead><tr><th>${key==='summary'?'摘要':'グループ'}</th><th class="num">今年</th><th class="num">前年</th><th class="num">増減額</th><th class="num">増減率</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>合計</td>${cells(total(a),total(b))}</tr></tfoot></table></div>`;
+}
+document.getElementById('analysisMonth').value=todayStr().slice(0,7);
+document.getElementById('analysisMonth').max=todayStr().slice(0,7);
+document.getElementById('analysisMonth').addEventListener('change',renderAnalysis);
+['analysisPeriod','analysisKey'].forEach(id=>document.querySelectorAll('#'+id+' button').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('active',b===btn));renderAnalysis();})));
 
 /* ---------- CSV出力 ---------- */
 function toCsv(rows){
@@ -1226,13 +1288,8 @@ function budgetBlock(b, ym, full){
 }
 function renderBudgetSummary(el, ym, full, recs){
   if(!el) return;
-  if(!budgets.length){ el.innerHTML = ''; return; }
-  const blocks = budgets.map(b=>budgetBlock(b, ym, full)).join('');
-  const un = recs.filter(r=>r.type==='expense' && !assignBudget(r)), by = {};
-  un.forEach(r=>{ by[r.summary] = (by[r.summary]||0) + r.amount; });
-  const unHtml = un.length ? `<div class="bud-card"><div class="bud-top"><span>予算未設定の支出</span><span>${yen(un.reduce((s,r)=>s+r.amount,0))}</span></div>`
-    + Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bud-line" style="margin-top:4px">${escapeHtml(k)}：${yen(v)}</div>`).join('') + '</div>' : '';
-  el.innerHTML = (blocks || unHtml) ? `<h2 style="margin-top:18px;">予算と実績</h2>${blocks}${unHtml}` : '';
+  const blocks=budgets.map(b=>budgetBlock(b,ym,full)).join('');
+  el.innerHTML=blocks||'<div class="empty">対象期間の予算設定はありません</div>';
 }
 function renderHomeBudget(){
   const card = document.getElementById('homeBudgetCard'); if(!card) return;
