@@ -106,10 +106,6 @@
   .amount-row input{flex:1;}
   .amount-row button{flex:0 0 auto; white-space:nowrap;}
   .amount-hint{font-size:11px; color:var(--sub); margin-top:4px;}
-  .calc-keys{display:flex; gap:6px; margin-top:8px;}
-  .calc-keys button{flex:1; background:#eef0f4; color:var(--text); font-weight:800; padding:11px 0; font-size:16px; border-radius:8px; min-height:44px;}
-  .calc-keys button:active{background:#dfe2e8;}
-  .calc-keys button.clear{background:#fdecec; color:var(--danger);}
 
   /* P/L box */
   .pl-box{background:#f8f9fb; border:1px solid var(--border); border-radius:10px; padding:4px 14px; margin-bottom:14px;}
@@ -147,6 +143,16 @@
   .rec-toggle-label input{width:auto;}
   .rec-day-wrap{display:flex; align-items:center; gap:6px; flex:1;}
   .rec-day-wrap span{font-size:12px; color:var(--sub); white-space:nowrap;}
+  .bud-card{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;}
+  .bud-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700;}
+  .bud-line{font-size:12px;color:var(--sub);margin-top:8px;line-height:1.6;}
+  .bud-line .bud-top{color:var(--text);}
+  .bud-over{color:var(--danger);font-weight:700;} .bud-warn{color:#b45309;font-weight:700;}
+  .bud-track{background:#eef0f4;border-radius:6px;height:8px;overflow:hidden;margin-top:4px;} .bud-fill{height:100%;}
+  .bud-alert{margin-top:12px;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.6;background:#f3f4f6;color:var(--sub);}
+  .bud-alert.warn{background:#fffbeb;border:1px solid #fcd34d;color:#92400e;}
+  .bud-alert.over{background:#fef2f2;border:1px solid #fca5a5;color:var(--danger);font-weight:700;}
+  .chk-list label{display:flex;gap:6px;align-items:center;font-weight:400;margin:4px 0;font-size:14px;color:var(--text);} .chk-list input{width:auto;}
   #printArea{display:none;}
   @media print{
     body *{visibility:hidden;}
@@ -198,20 +204,15 @@
           <input type="text" id="f-amount" inputmode="decimal" placeholder="例：298+150-50" required>
           <button type="button" class="btn-outline" id="calcBtn">＝計算</button>
         </div>
-        <div class="calc-keys">
-          <button type="button" class="calc-key" data-op="+">＋</button>
-          <button type="button" class="calc-key" data-op="-">－</button>
-          <button type="button" class="calc-key" data-op="*">×</button>
-          <button type="button" class="calc-key" data-op="/">÷</button>
-          <button type="button" class="clear" id="clearAmountBtn">C</button>
-        </div>
-        <div class="amount-hint">機種によって数字キーボードに＋－が無いため、上のボタンで演算子を入力できます。レシートを見ながら「298＋150」のように入力→計算、または登録時に自動で計算されます。</div>
+        <div class="amount-hint">レシートを見ながら「298+150」のように式のまま入力→計算、または登録時に自動で計算されます。</div>
 
+        <div class="bud-alert" id="budgetAlert" style="display:none;"></div>
         <button type="submit" class="btn-primary" id="submitBtn">登録する</button>
         <button type="button" class="btn-secondary" id="cancelEditBtn" style="display:none;">編集をキャンセル</button>
         <button type="button" class="btn-danger-block" id="deleteRecordBtn" style="display:none;">この記録を削除する</button>
       </form>
     </div>
+    <div class="card" id="homeBudgetCard" style="display:none;"><h2 id="homeBudgetTitle">予算状況</h2><div id="homeBudget"></div></div>
   </section>
 
   <!-- 一覧タブ -->
@@ -250,6 +251,7 @@
         <div class="pl-row pl-net"><span>差引残高</span><span class="pl-val" id="s-net">¥0</span></div>
       </div>
 
+      <div id="summaryBudget"></div>
       <h2 style="margin-top:18px;">支出の内訳</h2>
       <div class="seg-toggle small" id="s-breakdown-toggle">
         <button type="button" class="seg-btn seg-default active" data-mode="group">グループ別</button>
@@ -274,6 +276,7 @@
         <div class="pl-row pl-net"><span>差引残高</span><span class="pl-val" id="sy-net">¥0</span></div>
       </div>
 
+      <div id="yearBudget"></div>
       <h2 style="margin-top:18px;">支出の内訳</h2>
       <div class="seg-toggle small" id="sy-breakdown-toggle">
         <button type="button" class="seg-btn seg-default active" data-mode="group">グループ別</button>
@@ -312,8 +315,15 @@
     </div>
 
     <div class="card">
+      <h2>予算設定</h2>
+      <div class="sub">摘要（複数まとめ可）またはグルーピング単位で、月間・年間の予算を設定できます。金額などを変えても「適用開始年月」より前の予算は変わらず、変更履歴が残ります。予算未設定と0円予算は別扱いです。</div>
+      <div id="budgetList"></div><div id="budgetForm"></div>
+      <button type="button" class="btn-secondary" id="addBudgetBtn">＋ 予算を追加</button>
+    </div>
+
+    <div class="card">
       <h2>バックアップ</h2>
-      <div class="sub">機種変更やデータ消失に備えてバックアップを保存できます。読み込み時、家計簿データは「追加のみ」で既存データは消えません。摘要・グルーピングの設定（並び順・変更を含む）はバックアップの内容にまるごと置き換わります。</div>
+      <div class="sub">機種変更やデータ消失に備えてバックアップを保存できます。読み込み時、家計簿データは「追加のみ」で既存データは消えません。摘要・グルーピングの設定（並び順・変更を含む）はバックアップの内容にまるごと置き換わります。予算設定とごみ箱は「追加・統合」のみで、既存分は消えません（予算を含まない古いバックアップを読み込んでも、今の予算設定はそのまま残ります）。</div>
       <button type="button" class="btn-secondary" id="exportBackup">バックアップを書き出す</button>
       <button type="button" class="btn-secondary" id="importBackupBtn">バックアップを読み込む（復元）</button>
       <input type="file" id="importBackupFile" accept="application/json" style="display:none;">
@@ -358,6 +368,7 @@ const REC_KEY = 'kakeibo_records_v1';
 const MAP_KEY = 'kakeibo_mapping_v1';
 const TRASH_KEY = 'kakeibo_trash_v1';
 const RECURRING_KEY = 'kakeibo_recurring_v1';
+const BUDGET_KEY = 'kakeibo_budgets_v1'; /* 予算は既存データとは別キー */
 
 /* 検証済みカテゴリカルパレット（識別用・固定順） */
 const CAT_COLORS = ['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300'];
@@ -394,12 +405,14 @@ let records = JSON.parse(localStorage.getItem(REC_KEY) || '[]');
 let mapping = JSON.parse(localStorage.getItem(MAP_KEY) || 'null') || defaultMapping.slice();
 let trash = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
 let recurring = JSON.parse(localStorage.getItem(RECURRING_KEY) || '[]');
+let budgets = parseBudgets(JSON.parse(localStorage.getItem(BUDGET_KEY) || 'null')) || [];
 let editingId = null;
 let currentInputType = 'expense';
 let summaryBreakdownMode = 'group';
 let yearBreakdownMode = 'group';
 
-function saveRecords(){ localStorage.setItem(REC_KEY, JSON.stringify(records)); }
+function saveRecords(){ localStorage.setItem(REC_KEY, JSON.stringify(records)); try{ refreshBudgetUi(); }catch(e){} }
+function saveBudgets(){ localStorage.setItem(BUDGET_KEY, JSON.stringify({v:1, items:budgets})); }
 function saveMapping(){ localStorage.setItem(MAP_KEY, JSON.stringify(mapping)); }
 function saveTrash(){ localStorage.setItem(TRASH_KEY, JSON.stringify(trash)); }
 function saveRecurring(){ localStorage.setItem(RECURRING_KEY, JSON.stringify(recurring)); }
@@ -441,7 +454,7 @@ document.querySelectorAll('nav.tabs button').forEach(btn=>{
     document.getElementById(btn.dataset.tab).classList.add('active');
     if(btn.dataset.tab==='tab-list') renderList();
     if(btn.dataset.tab==='tab-summary'){ renderSummary(); renderYearSummary(); }
-    if(btn.dataset.tab==='tab-settings'){ renderMapping(); renderRecurring(); renderTrash(); }
+    if(btn.dataset.tab==='tab-settings'){ renderMapping(); renderRecurring(); renderTrash(); renderBudgetSettings(); }
   });
 });
 
@@ -479,6 +492,7 @@ function refreshSelectsFromMapping(){
   const found = filtered.find(m=>m.summary===fSummary.value);
   fGroup.value = found ? found.group : (filtered[0] ? filtered[0].group : '');
   refreshGlobalDatalists();
+  try{ updateBudgetAlert(); }catch(e){}
 }
 
 function refreshGlobalDatalists(){
@@ -521,28 +535,6 @@ document.getElementById('calcBtn').addEventListener('click', ()=>{
   fAmount.value = r;
 });
 
-/* 端末の数字キーボードに＋－×÷が無くても入力できるよう、画面上のボタンでカーソル位置に演算子を挿入する */
-function insertAtCursor(input, text){
-  const start = (input.selectionStart!=null) ? input.selectionStart : input.value.length;
-  const end = (input.selectionEnd!=null) ? input.selectionEnd : input.value.length;
-  const val = input.value;
-  input.value = val.slice(0,start) + text + val.slice(end);
-  const pos = start + text.length;
-  input.focus();
-  try{ input.setSelectionRange(pos,pos); }catch(e){}
-}
-
-document.querySelectorAll('.calc-key[data-op]').forEach(btn=>{
-  btn.addEventListener('click', ()=>{
-    insertAtCursor(fAmount, btn.dataset.op);
-  });
-});
-
-document.getElementById('clearAmountBtn').addEventListener('click', ()=>{
-  fAmount.value = '';
-  fAmount.focus();
-});
-
 document.getElementById('entryForm').addEventListener('submit', e=>{
   e.preventDefault();
   const amount = evalExpr(fAmount.value);
@@ -551,6 +543,10 @@ document.getElementById('entryForm').addEventListener('submit', e=>{
     return;
   }
   fAmount.value = amount;
+  if(currentInputType==='expense'){
+    const ck = budgetCheck(fDate.value, fSummary.value, fGroup.value.trim(), amount, editingId);
+    if(ck && !ck.none && ck.over && !confirm(`【予算超過】${ck.b.name}\n${ck.v.period==='month'?'月間':'年間'}予算 ${yen(ck.bud)} に対し、${yen(ck.excess)} 超過します（登録後 ${yen(ck.after)}）。\n\nこのまま登録しますか？`)) return;
+  }
   if(editingId){
     const rec = records.find(r=>r.id===editingId);
     Object.assign(rec, {date:fDate.value, type:currentInputType, summary:fSummary.value, group:fGroup.value.trim(), amount});
@@ -694,6 +690,7 @@ function startEdit(id){
   fSummary.value = rec.summary;
   fGroup.value = rec.group;
   fAmount.value = rec.amount;
+  updateBudgetAlert();
   submitBtn.textContent = '更新する';
   formTitle.textContent = '記録を編集';
   cancelEditBtn.style.display = 'block';
@@ -785,6 +782,7 @@ function renderSummary(){
   const wrap = document.getElementById('summaryWrap');
   const expenseRecs = list.filter(r=>r.type==='expense');
   renderBreakdownChart(wrap, expenseRecs, summaryBreakdownMode==='group' ? 'group' : 'summary');
+  renderBudgetSummary(document.getElementById('summaryBudget'), sMonth.value, false, list);
 }
 
 /* ---------- 年別集計・比較 ---------- */
@@ -819,6 +817,7 @@ function renderYearSummary(){
   const wrap = document.getElementById('yearSummaryWrap');
   const expenseRecs = list.filter(r=>r.type==='expense');
   renderBreakdownChart(wrap, expenseRecs, yearBreakdownMode==='group' ? 'group' : 'summary');
+  renderBudgetSummary(document.getElementById('yearBudget'), sYear.value+'-12', true, list);
   renderYearCompare();
 }
 
@@ -1129,9 +1128,233 @@ function runApplyRecurring(forceCurrentMonth, refreshUi){
   return n;
 }
 
+/* ---------- 予算管理 ---------- */
+function parseBudgets(x){
+  const arr = Array.isArray(x) ? x : (x && Array.isArray(x.items) ? x.items : null);
+  if(!arr) return null;
+  return arr.filter(b=>b && b.id && Array.isArray(b.versions)).map(b=>({...b, versions:b.versions.filter(v=>v && /^\d{4}-\d{2}$/.test(v.from) && Number.isFinite(v.amount) && Array.isArray(v.targets))}));
+}
+function mergeBudgets(inc){
+  inc.forEach(nb=>{
+    const ex = budgets.find(b=>b.id===nb.id);
+    if(!ex){ budgets.push(JSON.parse(JSON.stringify(nb))); return; }
+    const ids = new Set(ex.versions.map(v=>v.id));
+    nb.versions.forEach(v=>{ if(!ids.has(v.id)) ex.versions.push(v); });
+  });
+}
+const ymOf = d => d.slice(0,7);
+const monthsOf = (y,t) => Array.from({length:Number(t.slice(5))}, (_,i)=>y+'-'+String(i+1).padStart(2,'0'));
+function verList(b){ return [...b.versions].sort((x,y)=> x.from.localeCompare(y.from) || (x.savedAt||'').localeCompare(y.savedAt||'')); }
+function verAt(b, ym){ const l = verList(b).filter(v=>v.from<=ym); return l.length ? l[l.length-1] : null; }
+function activeVer(b, ym){ const v = verAt(b, ym); return v && v.active ? v : null; }
+/* 1件の支出は必ず最大1つの予算にだけ割り当てる（摘要予算 > グループ予算 > 登録順）→ 二重計上しない */
+function assignBudget(rec){
+  if(rec.type!=='expense') return null;
+  const ym = ymOf(rec.date); let best = null, bp = 9;
+  budgets.forEach(b=>{
+    const v = activeVer(b, ym); if(!v) return;
+    const p = v.type==='summary' ? (v.targets.includes(rec.summary)?0:9) : (v.targets.includes(rec.group)?1:9);
+    if(p<bp){ bp = p; best = b; }
+  });
+  return best;
+}
+function budActual(b, from, to, exId){
+  return records.reduce((s,r)=>{
+    const m = ymOf(r.date);
+    return (r.id!==exId && r.type==='expense' && m>=from && m<=to && assignBudget(r)===b) ? s + r.amount : s;
+  }, 0);
+}
+function monthStatus(b, ym){ const v = activeVer(b, ym); return (v && v.period==='month') ? {bud:v.amount, act:budActual(b,ym,ym), v} : null; }
+function cumStatus(b, y, t){
+  let bud = 0, act = 0, yearV = null, last = null, n = 0;
+  monthsOf(y, t).forEach(m=>{
+    const v = activeVer(b, m); if(!v) return;
+    n++; last = v; act += budActual(b, m, m);
+    if(v.period==='month') bud += v.amount; else yearV = v;
+  });
+  if(yearV) bud += yearV.amount;
+  return {bud, act, n, v:last};
+}
+function budgetCheck(date, summary, group, amount, exId){
+  if(!date) return null;
+  const b = assignBudget({type:'expense', date, summary, group});
+  if(!b) return {none:true};
+  const ym = ymOf(date), v = activeVer(b, ym), y = ym.slice(0,4);
+  const before = v.period==='month' ? budActual(b, ym, ym, exId) : budActual(b, y+'-01', y+'-12', exId);
+  const after = before + amount;
+  return {b, v, before, after, bud:v.amount, over:after>v.amount, excess:after-v.amount, rate:v.amount>0 ? after/v.amount*100 : null};
+}
+function updateBudgetAlert(){
+  const el = document.getElementById('budgetAlert'); if(!el) return;
+  if(currentInputType!=='expense' || !fDate.value || !fSummary.value){ el.style.display = 'none'; return; }
+  const ev = evalExpr(fAmount.value), a = (ev && !Number.isNaN(ev) && ev>0) ? ev : 0;
+  const ck = budgetCheck(fDate.value, fSummary.value, fGroup.value.trim(), a, editingId);
+  el.style.display = 'block';
+  if(!ck || ck.none){ el.className = 'bud-alert'; el.textContent = `「${fSummary.value}」は予算未設定です（通常の支出として集計されます）`; return; }
+  const per = ck.v.period==='month' ? '月間' : '年間';
+  let h = `${escapeHtml(ck.b.name)}（${per}予算 ${yen(ck.bud)}）<br>現在 ${yen(ck.before)} ＋ 今回 ${yen(a)} ＝ ${yen(ck.after)}` + (ck.rate===null ? '' : `（消化率 ${ck.rate.toFixed(1)}%）`);
+  if(ck.bud===0) h += '<br>予算が0円の摘要です。支出のたびに警告します。';
+  if(ck.over){ el.className = 'bud-alert over'; h += `<br>予算超過：<span class="bud-over">${yen(ck.excess)} 超過</span>`; }
+  else if(ck.rate!==null && ck.rate>=80){ el.className = 'bud-alert warn'; h += `<br>注意：消化率が80%以上です（残り ${yen(ck.bud-ck.after)}）`; }
+  else { el.className = 'bud-alert'; h += `<br>残り ${yen(ck.bud-ck.after)}`; }
+  el.innerHTML = h;
+}
+['input','change'].forEach(ev=>{ fDate.addEventListener(ev, refreshBudgetUi); fAmount.addEventListener(ev, updateBudgetAlert); });
+fSummary.addEventListener('change', updateBudgetAlert);
+fGroup.addEventListener('input', updateBudgetAlert);
+
+function barRow(label, bud, act, overLabel){
+  const over = act>bud, rate = bud>0 ? act/bud*100 : null;
+  const warn = !over && rate!==null && rate>=80;
+  const rateTxt = rate===null ? (act>0 ? '予算0円' : '0%') : rate.toFixed(1)+'%';
+  const w = bud>0 ? Math.min(100, act/bud*100) : (act>0 ? 100 : 0);
+  return `<div class="bud-line"><div class="bud-top"><span>${label}</span><span class="${over?'bud-over':warn?'bud-warn':''}">${rateTxt}</span></div>
+    予算 ${yen(bud)}／実績 ${yen(act)}／${over ? `<span class="bud-over">${overLabel} ${yen(act-bud)}</span>` : `残 ${yen(bud-act)}`}
+    <div class="bud-track"><div class="bud-fill" style="width:${w}%;background:${over?'var(--danger)':warn?'#eda100':'var(--blue)'}"></div></div></div>`;
+}
+function budgetBlock(b, ym, full){
+  const y = ym.slice(0,4), c = cumStatus(b, y, full ? y+'-12' : ym);
+  if(!c.n) return '';
+  let rows = '';
+  if(full) rows = barRow('年間（1〜12月）', c.bud, c.act, '年間累計超過');
+  else {
+    const m = monthStatus(b, ym);
+    if(m) rows += barRow(`月間（${Number(ym.slice(5))}月）`, m.bud, m.act, '月間超過');
+    rows += barRow(c.v.period==='month' ? `年初〜${Number(ym.slice(5))}月の累計` : '年間予算（年初からの累計実績）', c.bud, c.act, '年間累計超過');
+  }
+  return `<div class="bud-card"><div class="bud-top"><span>${escapeHtml(b.name)}</span><span style="font-weight:400;font-size:11px;color:var(--sub)">${c.v.type==='summary'?'摘要':'グループ'}：${escapeHtml(c.v.targets.join('・'))}</span></div>${rows}</div>`;
+}
+function renderBudgetSummary(el, ym, full, recs){
+  if(!el) return;
+  if(!budgets.length){ el.innerHTML = ''; return; }
+  const blocks = budgets.map(b=>budgetBlock(b, ym, full)).join('');
+  const un = recs.filter(r=>r.type==='expense' && !assignBudget(r)), by = {};
+  un.forEach(r=>{ by[r.summary] = (by[r.summary]||0) + r.amount; });
+  const unHtml = un.length ? `<div class="bud-card"><div class="bud-top"><span>予算未設定の支出</span><span>${yen(un.reduce((s,r)=>s+r.amount,0))}</span></div>`
+    + Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bud-line" style="margin-top:4px">${escapeHtml(k)}：${yen(v)}</div>`).join('') + '</div>' : '';
+  el.innerHTML = (blocks || unHtml) ? `<h2 style="margin-top:18px;">予算と実績</h2>${blocks}${unHtml}` : '';
+}
+function renderHomeBudget(){
+  const card = document.getElementById('homeBudgetCard'); if(!card) return;
+  const ym = (fDate.value || todayStr()).slice(0,7);
+  const html = budgets.map(b=>budgetBlock(b, ym, false)).join('');
+  card.style.display = html ? 'block' : 'none';
+  document.getElementById('homeBudgetTitle').textContent = `${ym.slice(0,4)}年${Number(ym.slice(5))}月の予算状況`;
+  document.getElementById('homeBudget').innerHTML = html;
+}
+function refreshBudgetUi(){ renderHomeBudget(); updateBudgetAlert(); }
+
+/* 保存・重複チェック。変更は常に「新しい履歴」として追加し、過去の履歴は書き換えない */
+function pairSet(){
+  const s = new Set();
+  mapping.filter(m=>m.type!=='income').forEach(m=>s.add(m.summary+'\u0001'+m.group));
+  records.forEach(r=>{ if(r.type==='expense') s.add(r.summary+'\u0001'+r.group); });
+  return s;
+}
+function targetConflict(a, b){
+  const P = pairSet();
+  for(const x of a.targets) for(const y of b.targets){
+    if(a.type===b.type){ if(x===y) return x; }
+    else { const [s,g] = a.type==='summary' ? [x,y] : [y,x]; if(P.has(s+'\u0001'+g)) return s+'／'+g; }
+  }
+  return null;
+}
+function verRanges(b){
+  const l = verList(b), out = [];
+  l.forEach((v,i)=>{
+    if(l[i+1] && l[i+1].from===v.from) return;
+    const nx = l.slice(i+1).find(x=>x.from>v.from);
+    if(v.active) out.push({v, from:v.from, to:nx ? nx.from : '9999-99'});
+  });
+  return out;
+}
+function upsertBudget(o){
+  const name = (o.name||'').trim();
+  if(!name) return {ok:false, msg:'予算名を入力してください'};
+  if(!o.targets || !o.targets.length) return {ok:false, msg:'対象を1つ以上選んでください'};
+  if(!Number.isInteger(o.amount) || o.amount<0) return {ok:false, msg:'予算額は0以上の整数で入力してください（0円も設定できます）'};
+  if(!/^\d{4}-\d{2}$/.test(o.from||'')) return {ok:false, msg:'適用開始年月を選んでください'};
+  const v = {id:uid(), from:o.from, amount:o.amount, period:o.period==='year'?'year':'month', type:o.type==='group'?'group':'summary', targets:[...o.targets], active:o.active!==false, savedAt:new Date().toISOString()};
+  const ex = o.id ? budgets.find(b=>b.id===o.id) : null;
+  const tmp = {id:ex?ex.id:'(new)', name, versions:[...(ex?ex.versions:[]), v]};
+  if(v.active){
+    const mine = verRanges(tmp).find(r=>r.v.id===v.id);
+    for(const b2 of budgets){
+      if(ex && b2.id===ex.id) continue;
+      for(const rb of verRanges(b2)){
+        if(mine && mine.from<rb.to && rb.from<mine.to){
+          const c = targetConflict(v, rb.v);
+          if(c) return {ok:false, msg:`「${c}」は予算「${b2.name}」とすでに重複しています。二重計上を防ぐため、同じ支出を複数の予算に入れることはできません。`};
+        }
+      }
+    }
+  }
+  if(ex){ ex.name = name; ex.versions.push(v); }
+  else budgets.push({id:uid(), name, versions:[v]});
+  saveBudgets(); refreshBudgetUi();
+  return {ok:true};
+}
+
+function renderBudgetSettings(){
+  const wrap = document.getElementById('budgetList'); if(!wrap) return;
+  if(!budgets.length){ wrap.innerHTML = '<div class="empty">予算は未設定です</div>'; return; }
+  const cur = todayStr().slice(0,7);
+  wrap.innerHTML = budgets.map(b=>{
+    const l = verList(b), v = verAt(b, cur) || l[0];
+    const hist = [...l].reverse().map(h=>`<div class="bud-line" style="margin-top:4px">${h.from}〜：${h.period==='month'?'月間':'年間'} ${yen(h.amount)}／${h.type==='summary'?'摘要':'グループ'}：${escapeHtml(h.targets.join('・'))}／${h.active?'有効':'無効'}</div>`).join('');
+    return `<div class="bud-card"><div class="bud-top"><span>${escapeHtml(b.name)}</span>
+      <label class="rec-toggle-label"><input type="checkbox" class="bud-act" data-id="${b.id}" ${v.active?'checked':''}>有効</label></div>
+      <div class="bud-line">${v.period==='month'?'月間':'年間'}予算 ${yen(v.amount)}${v.amount===0?'（0円予算）':''}／${v.type==='summary'?'摘要':'グループ'}：${escapeHtml(v.targets.join('・'))}／${v.from}〜</div>
+      <details><summary class="bud-line">変更履歴（${l.length}件）</summary>${hist}</details>
+      <div class="btn-row"><button type="button" class="btn-outline bud-edit" data-id="${b.id}">編集</button><button type="button" class="btn-danger bud-del" data-id="${b.id}">削除</button></div></div>`;
+  }).join('');
+  wrap.querySelectorAll('.bud-edit').forEach(x=>x.addEventListener('click', ()=>openBudgetForm(x.dataset.id)));
+  wrap.querySelectorAll('.bud-del').forEach(x=>x.addEventListener('click', ()=>{
+    if(!confirm('この予算を削除します。変更履歴も消え、過去の予算比較にも表示されなくなります。\n（一時的に止めたいだけなら「有効」をオフにしてください）\n\nよろしいですか？')) return;
+    budgets = budgets.filter(b=>b.id!==x.dataset.id); saveBudgets(); refreshBudgetUi(); renderBudgetSettings();
+  }));
+  wrap.querySelectorAll('.bud-act').forEach(x=>x.addEventListener('change', ()=>{
+    const b = budgets.find(q=>q.id===x.dataset.id), cur2 = todayStr().slice(0,7), v = verAt(b, cur2) || verList(b)[0];
+    const r = upsertBudget({id:b.id, name:b.name, type:v.type, targets:v.targets, period:v.period, amount:v.amount, from:cur2, active:x.checked});
+    if(!r.ok) alert(r.msg);
+    renderBudgetSettings();
+  }));
+}
+function openBudgetForm(id){
+  const b = budgets.find(x=>x.id===id), cur = todayStr().slice(0,7);
+  const v = b ? (verAt(b, cur) || verList(b)[0]) : {type:'summary', targets:[], period:'month', amount:'', active:true};
+  const f = document.getElementById('budgetForm');
+  f.innerHTML = `<div class="map-row"><label>予算名</label><input type="text" id="bf-name" value="${escapeHtml(b?b.name:'')}">
+    <label>対象の単位</label><select id="bf-type"><option value="summary">摘要（複数選択でまとめて1つの予算）</option><option value="group">グルーピング</option></select>
+    <div class="chk-list" id="bf-targets"></div>
+    <div class="row2"><div><label>期間</label><select id="bf-period"><option value="month">月間予算</option><option value="year">年間予算</option></select></div>
+    <div><label>予算額（円・0可）</label><input type="text" id="bf-amount" inputmode="numeric" value="${v.amount}"></div></div>
+    <label>適用開始年月</label><input type="month" id="bf-from" value="${cur}">
+    <label class="rec-toggle-label" style="margin-top:10px"><input type="checkbox" id="bf-active" ${v.active?'checked':''}>有効</label>
+    <div class="btn-row"><button type="button" class="btn-primary" id="bf-save" style="margin:0">保存</button><button type="button" class="btn-secondary" id="bf-cancel" style="margin:0">キャンセル</button></div>
+    <div class="sub" style="margin-top:8px">編集すると「適用開始年月」以降の新しい履歴として保存され、それ以前の予算は変わりません。</div></div>`;
+  document.getElementById('bf-type').value = v.type; document.getElementById('bf-period').value = v.period;
+  const fill = sel=>{
+    const t = document.getElementById('bf-type').value, key = t==='group' ? 'group' : 'summary';
+    const opts = [...new Set([...mapping.filter(m=>m.type!=='income').map(m=>m[key]), ...records.filter(r=>r.type==='expense').map(r=>r[key]), ...sel].filter(Boolean))];
+    document.getElementById('bf-targets').innerHTML = opts.map(o=>`<label><input type="checkbox" class="bf-t" value="${escapeHtml(o)}" ${sel.includes(o)?'checked':''}>${escapeHtml(o)}</label>`).join('');
+  };
+  fill(v.targets);
+  document.getElementById('bf-type').addEventListener('change', ()=>fill([]));
+  document.getElementById('bf-cancel').addEventListener('click', ()=>{ f.innerHTML = ''; });
+  document.getElementById('bf-save').addEventListener('click', ()=>{
+    const r = upsertBudget({id:b?b.id:null, name:document.getElementById('bf-name').value, type:document.getElementById('bf-type').value,
+      targets:[...f.querySelectorAll('.bf-t:checked')].map(x=>x.value), period:document.getElementById('bf-period').value,
+      amount:evalExpr(document.getElementById('bf-amount').value), from:document.getElementById('bf-from').value, active:document.getElementById('bf-active').checked});
+    if(!r.ok){ alert(r.msg); return; }
+    f.innerHTML = ''; renderBudgetSettings(); showToast('予算を保存しました');
+  });
+}
+document.getElementById('addBudgetBtn').addEventListener('click', ()=>openBudgetForm(null));
+
 /* ---------- バックアップ／復元 ---------- */
 document.getElementById('exportBackup').addEventListener('click', ()=>{
-  const data = {records, mapping, recurring, exportedAt: new Date().toISOString()};
+  const data = {records, mapping, recurring, trash, budgets:{v:1, items:budgets}, exportedAt: new Date().toISOString(), appVersion:2};
   downloadFile(JSON.stringify(data, null, 2), `家計簿バックアップ_${todayStr()}.json`, 'application/json');
   showToast('バックアップを保存しました');
 });
@@ -1151,13 +1374,21 @@ document.getElementById('importBackupFile').addEventListener('change', e=>{
       const hasRecurring = Array.isArray(data.recurring);
       const existingIds = new Set(records.map(r=>r.id));
       const newRecords = data.records.filter(r=>!existingIds.has(r.id));
+      const incBud = parseBudgets(data.budgets);
+      const allIds = new Set([...existingIds, ...newRecords.map(r=>r.id)]);
+      const trashIds = new Set(trash.map(r=>r.id));
+      const newTrash = Array.isArray(data.trash) ? data.trash.filter(r=>r && r.id && !trashIds.has(r.id) && !allIds.has(r.id)) : [];
+      const budNote = incBud ? '\n予算設定：バックアップの内容を追加・統合します（既存の予算は消えません）。' : '\n予算設定：このバックアップには含まれていないため、現在の設定をそのまま残します。';
+      const trashNote = newTrash.length ? `\nごみ箱：${newTrash.length}件を追加します。` : '';
       const recurringNote = hasRecurring ? '\n固定費・定期収入の登録：バックアップの内容に置き換わります。' : '';
-      if(!confirm(`家計簿データ：未登録の${newRecords.length}件を追加します（既存データは消えません）。\n摘要・グルーピングの設定：バックアップの内容に置き換わります（並び順・変更もすべて反映されます）。${recurringNote}\n\nよろしいですか？`)) return;
+      if(!confirm(`家計簿データ：未登録の${newRecords.length}件を追加します（既存データは消えません）。\n摘要・グルーピングの設定：バックアップの内容に置き換わります（並び順・変更もすべて反映されます）。${recurringNote}${trashNote}${budNote}\n\nよろしいですか？`)) return;
       records = records.concat(newRecords);
       mapping = data.mapping.slice();
       if(hasRecurring) recurring = data.recurring.slice();
+      if(newTrash.length){ trash = trash.concat(newTrash); saveTrash(); }
+      if(incBud){ mergeBudgets(incBud); saveBudgets(); }
       saveRecords(); saveMapping(); saveRecurring();
-      refreshSelectsFromMapping(); renderList(); renderSummary(); renderYearSummary(); renderMapping(); renderRecurring();
+      refreshSelectsFromMapping(); renderList(); renderSummary(); renderYearSummary(); renderMapping(); renderRecurring(); renderTrash(); renderBudgetSettings();
       showToast(`${newRecords.length}件を追加しました`);
     }catch(err){
       alert('読み込みに失敗しました。正しいバックアップファイルか確認してください。');
@@ -1255,13 +1486,14 @@ document.getElementById('emptyTrashBtn').addEventListener('click', ()=>{
 
 /* ---------- 全データ初期化 ---------- */
 document.getElementById('resetAllBtn').addEventListener('click', ()=>{
-  if(!confirm(`この端末の家計簿データ${records.length}件・摘要設定・固定費/定期収入の登録・ごみ箱をすべて削除します。元に戻せません。よろしいですか？`)) return;
+  if(!confirm(`この端末の家計簿データ${records.length}件・摘要設定・固定費/定期収入の登録・予算設定・ごみ箱をすべて削除します。元に戻せません。よろしいですか？`)) return;
   const typed = prompt('本当に初期化する場合は「削除」と入力してください');
   if(typed !== '削除'){ showToast('初期化をキャンセルしました'); return; }
   records = [];
   mapping = defaultMapping.slice();
   trash = [];
   recurring = [];
+  budgets = []; saveBudgets();
   saveRecords(); saveMapping(); saveTrash(); saveRecurring();
   refreshSelectsFromMapping();
   exitEditMode();
@@ -1269,6 +1501,8 @@ document.getElementById('resetAllBtn').addEventListener('click', ()=>{
   showToast('初期化しました');
 });
 
+refreshBudgetUi();
+renderBudgetSettings();
 </script>
 </body>
 </html>
